@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "drtulu": {
+      "type": "stdio",
+      "command": "${DRTULU_PROJECT_DIR:-.}/.venv/Scripts/python.exe",
+      "args": [
+        "-I",
+        "-X",
+        "utf8",
+        "-m",
+        "drtulu_agent",
+        "--work-dir",
+        "${DRTULU_PROJECT_DIR:-.}",
+        "--mcp",
+        "--mcp-transport",
+        "stdio"
+      ]
+    }
+  }
+}

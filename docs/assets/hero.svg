@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 350" role="img" aria-labelledby="title description">
+  <title id="title">Deep Search Agent Harness</title>
+  <desc id="description">A dark blue banner showing a research query flowing through a search lens to evidence and a report.</desc>
+  <defs>
+    <linearGradient id="backdrop" x2="100%" y2="100%">
+      <stop stop-color="#080f1d"/>
+      <stop offset="1" stop-color="#111f36"/>
+    </linearGradient>
+    <linearGradient id="trace" x2="100%" y2="0%">
+      <stop stop-color="#5f78f6"/>
+      <stop offset="1" stop-color="#72e1ee"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#9db8e6" stroke-opacity=".13"/>
+    </pattern>
+    <clipPath id="frame">
+      <rect width="1200" height="350" rx="24"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="350" fill="url(#backdrop)"/>
+    <rect x="702" width="498" height="350" fill="url(#grid)"/>
+    <path d="M683 0h70L646 350h-71Z" fill="#13223a" opacity=".58"/>
+    <path d="M72 74h46" stroke="#71d8e6" stroke-width="3" stroke-linecap="round"/>
+    <g font-family="Segoe UI, system-ui, sans-serif">
+      <text x="72" y="104" fill="#9ec6e1" font-size="17" font-weight="650" letter-spacing="3">DEEP SEARCH AGENT HARNESS</text>
+      <text x="69" y="182" fill="#f2f7ff" font-size="65" font-weight="700" letter-spacing="-2">Ask a question.</text>
+      <text x="69" y="254" fill="#cce9fa" font-size="65" font-weight="700" letter-spacing="-2">Trace the evidence.</text>
+    </g>
+    <g stroke-width="1.5" fill="none">
+      <circle cx="905" cy="172" r="137" stroke="#4b6689" stroke-dasharray="3 8"/>
+      <circle cx="905" cy="172" r="108" stroke="#335274"/>
+      <path d="M712 102h69l59 59m142 23h81l52-52M903 240v47h98" stroke="url(#trace)" stroke-width="2"/>
+    </g>
+    <circle cx="905" cy="172" r="76" fill="#101f35" stroke="url(#trace)" stroke-width="2.2"/>
+    <g fill="none" stroke="#bfeef6" stroke-width="5" stroke-linecap="round">
+      <circle cx="895" cy="162" r="26"/>
+      <path d="m914 181 24 24"/>
+    </g>
+    <g fill="#122840" stroke="#4996b6" stroke-width="1.5">
+      <rect x="687" y="84" width="38" height="36" rx="9"/>
+      <rect x="1098" y="114" width="38" height="36" rx="9"/>
+      <rect x="991" y="269" width="38" height="36" rx="9"/>
+    </g>
+    <g stroke="#b1e9f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="m699 95 7 7-7 7m12 0h5"/>
+      <path d="M1110 126h14m-14 6h14m-14 6h10"/>
+      <path d="m1002 286 5 5 10-11"/>
+    </g>
+    <circle cx="781" cy="102" r="4" fill="#8ba5ff"/>
+    <circle cx="1063" cy="184" r="4" fill="#87e6f0"/>
+    <circle cx="903" cy="258" r="4" fill="#87e6f0"/>
+  </g>
+  <rect x=".5" y=".5" width="1199" height="349" rx="23.5" fill="none" stroke="#385471"/>
+</svg>

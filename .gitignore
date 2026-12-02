@@ -1,0 +1,29 @@
+# Local environments and generated package files
+/.venv/
+/hfenv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.pytest_cache/
+
+# Local credentials, host settings, and research outputs
+/.drtulu/
+/.claude/settings.local.json
+.env
+.env.*
+!.env.example
+credentials.json
+/secrets/
+*.key
+*.pem
+/logs/
+/reports/
+/runs/
+
+# Local model deployment and upstream checkout
+/models/
+/repo/
+/wsl/
+/demo/bm25/

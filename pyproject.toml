@@ -1,0 +1,44 @@
+[project]
+name = "deep-search-agent-harness"
+version = "0.2.0"
+description = "A runtime harness for evidence-oriented deep research with a configurable model"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "textual>=2.1.0",
+    "openai>=1.60.0",
+    "httpx>=0.27.0",
+    "httpx2>=2.5.0",
+    "socksio>=1.0.0",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "mcp>=1.2.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "rich>=13.7.0",
+]
+
+[project.scripts]
+drtulu = "drtulu_agent.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["drtulu_agent", "drtulu_agent.*"]
+
+[tool.setuptools.package-data]
+drtulu_agent = ["styles.tcss", "prompts/*.txt", "prompts/*.json"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

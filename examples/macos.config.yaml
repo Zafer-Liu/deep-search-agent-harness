@@ -1,0 +1,23 @@
+# Reference DR-Tulu2 endpoint, running locally or forwarded to this Mac.
+# Copy to .drtulu/config.local.yaml or pass --config to start-macos.sh.
+# Change base_url, model and token limits to match your server.
+providers:
+  - name: dr-tulu2-reference
+    protocol: openai-compat
+    base_url: 'http://127.0.0.1:8000/v1'
+    model: '/model'
+    api_key: 'local'  # For an authenticated endpoint use '${DRTULU_API_KEY}'.
+    thinking: true
+    thinking_retention: tool_cycle
+    context_window: 131072
+    max_output_tokens: 8192
+
+# Only the Windows reference deployment uses the WSL launcher.
+vllm_autostart:
+  enabled: false
+
+# This example uses the bundled corpus when the optional local tool API is absent.
+tools:
+  search_backend: drtulu-http
+  enable_local_fallback: true
+  fallback_corpus_path: demo/corpus.jsonl

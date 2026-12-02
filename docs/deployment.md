@@ -9,6 +9,7 @@
 | Setup | Prepare before starting |
 | --- | --- |
 | Windows with the preconfigured WSL2 stack | The Windows `.venv` with Python 3.11+ and `drtulu_agent` installed, the `drtulu2` WSL2 distribution, NVIDIA GPU access inside WSL, Docker Engine with NVIDIA Container Toolkit, the `drtulu2-inference` image, and the weights at `models/DR-Tulu2-4B/`. For the manual demo stack and Docker evaluation, also prepare the upstream checkout under `repo/`, `drtulu2-services:local`, `demo/corpus.jsonl`, and `demo/bm25/`. |
+| [macOS](macos.md) | Python 3.11+, the Mac launcher, and a reachable model endpoint. Reuse the reference DR-Tulu2 service or configure a compatible local model. |
 | Bring your own model service | A Python environment with the harness installed, a reachable OpenAI-compatible model endpoint, and a search backend or local corpus. Manage the model service independently of the WSL launchers. |
 
 The reference WSL2 setup uses an Ubuntu 24.04 distribution named `drtulu2`. Its model, stack, and weight download scripts use `/mnt/d/dr-tulu2` as a fixed root. `--work-dir` selects the harness workspace and `vllm_autostart.wsl_root` locates the launcher. Relocating the WSL stack also requires adapting the paths in the shell scripts and the distribution name used by the Windows stop script. The [integration guide](integration.md) shows how to run the CLI from a caller's directory using the harness's absolute path.

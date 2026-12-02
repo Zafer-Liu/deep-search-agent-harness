@@ -10,6 +10,8 @@ GPU_UTIL="${2:-0.65}"
 MAX_LEN="${3:-131072}"
 START_DEMO="${4:-0}"
 
+# Fixed checkout root for weights and logs in the reference WSL deployment.
+# When relocating the checkout, update vllm_autostart paths as well.
 ROOT="/mnt/d/dr-tulu2"
 SRC_MODEL_DIR="$ROOT/models/DR-Tulu2-4B"
 EXT4_MODEL_DIR="/var/lib/drtulu2/models/DR-Tulu2-4B"

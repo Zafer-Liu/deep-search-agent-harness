@@ -6,6 +6,8 @@ Deep Search Agent Harness 通过 CLI、MCP、HTTP 和 Python 提供完整调研�
 
 ## 从任意目录调用 CLI
 
+下文示例使用 Windows PowerShell。macOS 用户可参见 [Mac 启动脚本与 stdio MCP 配置](macos.zh-CN.md#跨项目-cli-与-mcp)。
+
 在 PowerShell 中，将示例路径替换为运行时项目的绝对路径。每个使用下文示例的 Shell 都需先执行这段设置。
 
 ```powershell

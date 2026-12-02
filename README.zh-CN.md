@@ -52,6 +52,22 @@ Deep Search Agent Harness 是面向深度研究的运行时。模型决定下一
 
 自动化场景可加 `--no-pause`。如果已有模型 API，或需要从新建的 Python 环境运行，请看[部署和配置说明](docs/deployment.zh-CN.md)。
 
+### macOS
+
+安装 Python 3.11 或更高版本后，在项目根目录创建专用环境：
+
+```bash
+sh ./scripts/setup-macos.sh
+```
+
+按 [macOS 安装与配置指南](docs/macos.zh-CN.md)选择模型端点并保存配置，然后启动终端面板：
+
+```bash
+sh ./start-macos.sh
+```
+
+启动脚本只连接你配置的模型服务，不启动 WSL、Docker 或推理服务。指南包含复用 DR-Tulu2 服务和 Mac 本地 Ollama 两种方案。
+
 ### 从其他项目调用
 
 CLI 不依赖 MCP，也不需要先打开终端面板。把调用环境中的 `DRTULU_PROJECT_DIR` 设为本项目的绝对路径。下例使用项目现成的 Windows 虚拟环境，以 JSON 输出结果：
@@ -60,7 +76,7 @@ CLI 不依赖 MCP，也不需要先打开终端面板。把调用环境中的 `D
 & (Join-Path $env:DRTULU_PROJECT_DIR '.venv\Scripts\python.exe') -I -X utf8 -m drtulu_agent --work-dir $env:DRTULU_PROJECT_DIR --mode fast --max-tool-calls 12 --output-format json -p '用一手资料解释 JWST 的主要观测目标。'
 ```
 
-`--work-dir` 让配置和研究产物留在 Harness 自己的工作区。想把它作为工具接入 Agent，可以使用项目的 [MCP 配置](.mcp.json)，或查阅[接入指南](docs/integration.zh-CN.md)中的 CLI、MCP、HTTP/SSE 与 Python 示例。
+`--work-dir` 让配置和研究产物留在 Harness 自己的工作区。想把它作为工具接入 Agent，可以使用 [Windows MCP 配置](.mcp.json) 或 [macOS 启动脚本与 stdio 示例](docs/macos.zh-CN.md#跨项目-cli-与-mcp)。[接入指南](docs/integration.zh-CN.md)也提供 CLI、HTTP/SSE 与 Python 示例。
 
 ## 工作原理
 

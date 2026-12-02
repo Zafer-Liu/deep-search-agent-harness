@@ -6,6 +6,8 @@ Deep Search Agent Harness exposes the research loop through the CLI, MCP, HTTP, 
 
 ## CLI from any directory
 
+The examples below use Windows PowerShell. On macOS, see [the launcher and stdio MCP configuration](macos.md#use-the-launcher-from-another-project).
+
 In PowerShell, replace the example path with the absolute path of the harness checkout. Run this setup in each shell that uses the examples.
 
 ```powershell

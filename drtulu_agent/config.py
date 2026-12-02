@@ -194,6 +194,8 @@ class VLLMAutoStartConfig:
 
     enabled: bool = True
     wsl_distro: str = "drtulu2"
+    # Fixed checkout paths for the reference Windows/WSL deployment.
+    # When relocating it, update these settings and the WSL scripts' ROOT together.
     wsl_root: str = "/mnt/d/dr-tulu2"
     stop_script: str = "/mnt/d/dr-tulu2/scripts/stop-stack.sh"
     log_path: str = "logs/model.log"
@@ -379,6 +381,7 @@ def load_config(path: Path | str | None = None, work_dir: str | Path | None = No
     )
 
     vllm_raw = merged_raw.get("vllm_autostart") or {}
+    # Keep the default WSL paths here in sync with VLLMAutoStartConfig above.
     vllm_cfg = VLLMAutoStartConfig(
         enabled=bool(vllm_raw.get("enabled", True)),
         wsl_distro=str(vllm_raw.get("wsl_distro", "drtulu2")),

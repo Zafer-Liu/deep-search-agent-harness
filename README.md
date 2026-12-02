@@ -52,6 +52,22 @@ Double-click [`stop.cmd`](stop.cmd) or run the following to exit the panel and s
 
 For non-interactive shutdown, use `--no-pause`. For an existing model endpoint or a fresh Python environment, see [deployment and configuration](docs/deployment.md).
 
+### macOS
+
+With Python 3.11+ installed, create the harness environment:
+
+```bash
+sh ./scripts/setup-macos.sh
+```
+
+Follow the [macOS setup guide](docs/macos.md) to select a model endpoint and save its configuration, then start the terminal panel:
+
+```bash
+sh ./start-macos.sh
+```
+
+The launcher connects to your model service without starting WSL, Docker, or an inference server. The guide covers the existing DR-Tulu2 endpoint and an optional local Ollama configuration.
+
 ### Call from another project
 
 The CLI does not require MCP or the terminal panel. Set `DRTULU_PROJECT_DIR` in the calling environment to the absolute path of this checkout. This example uses the checkout's prepared Windows virtual environment and returns JSON on stdout:
@@ -60,7 +76,7 @@ The CLI does not require MCP or the terminal panel. Set `DRTULU_PROJECT_DIR` in 
 & (Join-Path $env:DRTULU_PROJECT_DIR '.venv\Scripts\python.exe') -I -X utf8 -m drtulu_agent --work-dir $env:DRTULU_PROJECT_DIR --mode fast --max-tool-calls 12 --output-format json -p 'Explain the main observation goals of JWST using primary sources.'
 ```
 
-`--work-dir` keeps the harness configuration and research artifacts in its own workspace. To call it as a tool, use the included [MCP configuration](.mcp.json) or see the [integration guide](docs/integration.md) for CLI, MCP, HTTP/SSE, and Python examples.
+`--work-dir` keeps the harness configuration and research artifacts in its own workspace. For tool integration, use the [Windows MCP configuration](.mcp.json) or the [macOS launcher and stdio example](docs/macos.md#use-the-launcher-from-another-project). The [integration guide](docs/integration.md) also covers CLI, HTTP/SSE, and Python.
 
 ## How it works
 

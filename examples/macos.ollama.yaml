@@ -1,0 +1,28 @@
+# Optional local model, not the DR-Tulu2 checkpoint.
+# Start Ollama with a context at least as large as context_window below.
+providers:
+  - name: ollama-qwen35
+    protocol: openai-compat
+    base_url: 'http://127.0.0.1:11434/v1'
+    model: 'qwen3.5:4b'
+    api_key: 'ollama'  # Placeholder for the local, unauthenticated API.
+    thinking: false
+    thinking_retention: none
+    context_window: 16384
+    max_output_tokens: 4096
+    sampling:
+      temperature: 0.6
+      top_p: 0.95
+      # Suppress vLLM-specific extra request parameters.
+      top_k: 0
+      min_p: -1.0
+      presence_penalty: 0.0
+      repetition_penalty: 1.0
+
+vllm_autostart:
+  enabled: false
+
+tools:
+  search_backend: drtulu-http
+  enable_local_fallback: true
+  fallback_corpus_path: demo/corpus.jsonl

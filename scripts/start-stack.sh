@@ -2,6 +2,7 @@
 # Start the DR-Tulu2 stack inside the `drtulu2` WSL distro.
 # Idempotent: skips components that are already running.
 set -euo pipefail
+# Fixed checkout root for the reference WSL deployment; keep it aligned with the launcher config.
 ROOT=/mnt/d/dr-tulu2
 MODEL_DIR=$ROOT/models/DR-Tulu2-4B
 CLIENT=$ROOT/repo/drtulu2-client

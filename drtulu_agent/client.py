@@ -221,6 +221,7 @@ class OpenAICompatClient(LLMClient):
         except _openai.RateLimitError as e:
             raise RateLimitError(f"Rate limited: {e}") from e
         except _openai.APIConnectionError as e:
+            # The WSL command below is a hint for the reference Windows deployment.
             raise NetworkError(
                 f"Cannot reach LLM endpoint ({self.config.base_url}): {e}. "
                 "Start DR-Tulu2 stack via `wsl -d drtulu2 -- bash /mnt/d/dr-tulu2/scripts/start-stack.sh`."

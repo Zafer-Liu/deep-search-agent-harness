@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Clone dr-tulu2 repo and download weights. Everything lives under D:\dr-tulu2.
+# Clone the upstream repo and download weights for the reference Windows/WSL deployment.
 set -euo pipefail
+# Fixed checkout root; if moved, update the other WSL scripts and launcher config too.
 ROOT=/mnt/d/dr-tulu2
 REPO=$ROOT/repo
 MODEL_DIR=$ROOT/models/DR-Tulu2-4B

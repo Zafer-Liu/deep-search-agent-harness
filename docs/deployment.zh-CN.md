@@ -9,6 +9,7 @@
 | 方式 | 启动前准备 |
 | --- | --- |
 | Windows + 预配 WSL2 | Windows `.venv` 中已有 Python 3.11+ 和已安装的 `drtulu_agent`。准备 `drtulu2` WSL2 发行版，使 WSL 能访问 NVIDIA GPU，并准备 Docker Engine、NVIDIA Container Toolkit、`drtulu2-inference` 镜像及 `models/DR-Tulu2-4B/` 下的权重。手动启动演示和运行 Docker 评测还需 `repo/` 下的官方仓库、`drtulu2-services:local`、`demo/corpus.jsonl` 和 `demo/bm25/`。 |
+| [macOS](macos.zh-CN.md) | Python 3.11+、Mac 启动脚本和可访问的模型端点。可复用参考 DR-Tulu2 服务，或配置兼容的本地模型。 |
 | 自带模型服务 | 准备已安装运行时的 Python 环境、可访问的 OpenAI 兼容模型端点，以及搜索后端或本地语料。模型服务由你独立管理。 |
 
 参考环境是名为 `drtulu2` 的 Ubuntu 24.04 WSL2 发行版。模型、整套服务启动和权重下载脚本固定使用 `/mnt/d/dr-tulu2`。`--work-dir` 选择运行时工作区，`vllm_autostart.wsl_root` 用于定位启动脚本。迁移 WSL 部署时，还需适配 Shell 脚本内部路径和 Windows 停止脚本使用的发行版名称。只需从其他项目调用 CLI 时，参见[集成指南](integration.zh-CN.md)中的绝对路径用法。

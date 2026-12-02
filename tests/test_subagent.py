@@ -222,7 +222,9 @@ async def test_http_and_openai_compat_subagent_endpoints(tmp_path: Path):
         assert r3.status_code == 200
         d3 = r3.json()
         assert "stars, galaxies, and planets" in d3["choices"][0]["message"]["content"]
-        assert "Verified Sources Inspected" in d3["choices"][0]["message"]["content"]
+        report = d3["choices"][0]["message"]["content"]
+        assert report.count("### Original source links") == 1
+        assert "<https://example.org/stars>" in report
 
 
 @pytest.mark.asyncio
@@ -240,3 +242,4 @@ async def test_cli_stream_json_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     lines = [json.loads(ln) for ln in capsys.readouterr().out.strip().splitlines()]
     assert lines[-1]["type"] == "result"
     assert lines[-1]["canonical_answer"] == "stars, galaxies, and planets"
+    assert "<https://example.org/stars>" in lines[-1]["result"]

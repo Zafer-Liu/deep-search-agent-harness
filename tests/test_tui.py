@@ -101,15 +101,12 @@ async def test_tui_interactive_flow_commands_and_shortcuts(tmp_path: Path):
         inspector = app.query_one("#inspector-panel")
         assert inspector.display is True
 
-        # 2. Cycle mode via Shift+Tab: standard -> doc_id -> fast
+        # 2. Cycle all modes with Shift+Tab, then return to standard.
         assert app.agent is not None
         assert app.agent.mode == ResearchMode.STANDARD
-        await pilot.press("shift+tab")
-        assert app.agent.mode == ResearchMode.DOC_ID
-        await pilot.press("shift+tab")
-        assert app.agent.mode == ResearchMode.FAST
-        await pilot.press("shift+tab")
-        assert app.agent.mode == ResearchMode.STANDARD
+        for mode in (ResearchMode.DOC_ID, ResearchMode.FAST, ResearchMode.EXHAUSTIVE, ResearchMode.STANDARD):
+            await pilot.press("shift+tab")
+            assert app.agent.mode == mode
 
         # 3. Toggle Inspector sidebar via Ctrl+B
         await pilot.press("ctrl+b")

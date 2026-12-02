@@ -54,7 +54,12 @@ def _extract_call_text(result: types.CallToolResult) -> str:
         t = getattr(item, "text", None)
         if isinstance(t, str) and t:
             parts.append(t)
-    return "\n".join(parts)
+    if parts:
+        return "\n".join(parts)
+    structured = getattr(result, "structured_content", getattr(result, "structuredContent", None))
+    if isinstance(structured, (dict, list)) and structured:
+        return json.dumps(structured, ensure_ascii=False)
+    return ""
 
 
 def _strip_html_to_text(raw_html: str) -> str:
@@ -251,9 +256,8 @@ class ZhipuWebMCPBridge:
             )
         return normalized
 
-    async def fetch_page(self, url: str) -> tuple[str, str]:
-        """Fetch full web page as Markdown/text via Zhipu `webReader` MCP,
-        falling back to direct HTTP HTML extraction if needed."""
+    async def fetch_page(self, url: str, *, allow_direct_http: bool = True) -> tuple[str, str]:
+        """Fetch a page via Zhipu `webReader`, optionally falling back to direct HTTP."""
         reader_error = "not configured"
         if self.configured:
             try:
@@ -281,8 +285,10 @@ class ZhipuWebMCPBridge:
                         return "", parsed
             except Exception as exc:
                 reader_error = type(exc).__name__
-            log.debug("Zhipu webReader fallback to direct HTTP: %s", reader_error)
+        if not allow_direct_http:
+            raise RuntimeError(f"Zhipu Reader: {reader_error}")
 
+        log.debug("Zhipu webReader fallback to direct HTTP: %s", reader_error)
         timeout = min(20.0, self.timeout)
         try:
             async with httpx.AsyncClient(
@@ -325,16 +331,16 @@ class ZhipuWebMCPBridge:
             try:
                 s_tools = await self._search_client.list_tools()
                 names = ", ".join(t.name for t in s_tools)
-                s_ok = bool(s_tools)
-                s_detail = f"connected ({names})" if s_ok else "empty tool list"
+                s_ok = any(t.name == "web_search_prime" for t in s_tools)
+                s_detail = f"connected ({names})" if s_ok else "web_search_prime not listed"
             except Exception as exc:
                 s_detail = f"error ({exc})"
 
             try:
                 r_tools = await self._reader_client.list_tools()
                 names = ", ".join(t.name for t in r_tools)
-                r_ok = bool(r_tools)
-                r_detail = f"connected ({names})" if r_ok else "empty tool list"
+                r_ok = any(t.name == "webReader" for t in r_tools)
+                r_detail = f"connected ({names})" if r_ok else "webReader not listed"
             except Exception as exc:
                 r_detail = f"error ({exc})"
 

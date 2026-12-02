@@ -23,6 +23,31 @@ _BRE_TOKENS = re.compile(r"\[\^?\]?(?:\\.|[^\\\]])*\]|\\.|[(){}+?|]")
 _GREP_MODES = {"F": "fixed", "G": "basic", "E": "extended", "P": "extended"}
 
 
+def _is_public_web_url(url: str) -> bool:
+    """Reject private-address literals and non-web schemes for automatic reads."""
+    if not url or len(url) > 4096 or any(ch.isspace() or ord(ch) < 32 for ch in url):
+        return False
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").rstrip(".").lower()
+        if parts.scheme not in ("http", "https") or not host or parts.username is not None:
+            return False
+        # Validate a nonempty port when one is present.
+        _ = parts.port
+    except ValueError:
+        return False
+
+    try:
+        address = ip_address(host)
+    except ValueError:
+        return (
+            "." in host
+            and not host.endswith((".localhost", ".local", ".internal"))
+            and not re.fullmatch(r"[0-9.]+", host)
+        )
+    return address.is_global and not address.is_multicast and not address.is_reserved
+
+
 def _translate_basic_regex(pattern: str) -> str:
     """Translate common GNU grep BRE operators without changing character classes."""
     def translate(match: re.Match[str]) -> str:
@@ -361,14 +386,14 @@ class WebTerminalTool(Tool):
     def is_concurrency_safe(self, args: dict[str, Any]) -> bool:
         return True
 
-    async def _fetch_page(self, url: str) -> tuple[str, str]:
+    async def _fetch_page(self, url: str, *, automatic: bool = False) -> tuple[str, str]:
         cached = self.asset_store.get_page(url)
         if cached is not None:
             return cached
 
         if self._zhipu_bridge is not None:
             try:
-                title, content = await self._zhipu_bridge.fetch_page(url)
+                title, content = await self._zhipu_bridge.fetch_page(url, allow_direct_http=not automatic)
                 self.asset_store.put_page(url, title, content)
                 return title, content
             except Exception:
@@ -410,6 +435,41 @@ class WebTerminalTool(Tool):
                     return doc["title"], doc["content"]
                 raise FileNotFoundError(f"URL not found in local fallback corpus: {url}") from exc
             raise
+
+    async def read_candidate(self, url: str, *, excerpt_chars: int) -> ToolResult:
+        """Read a search candidate without executing a model-supplied pipeline."""
+        self.asset_store.record_browse_attempt()
+        t0 = time.monotonic()
+        stdout = stderr = ""
+        try:
+            async with asyncio.timeout(min(45.0, max(1.0, self.config.timeout))):
+                if _is_public_web_url(url):
+                    _, contents = await self._fetch_page(url, automatic=True)
+                else:
+                    # A URL-like identifier is safe when it names a record in the local corpus.
+                    doc = self._fallback.get_by_url(url) if self.config.enable_local_fallback else None
+                    if doc is None:
+                        raise ValueError("Automatic reading requires a public HTTP(S) URL or a local corpus record")
+                    contents = doc["content"]
+                    if contents.strip():
+                        self.asset_store.put_page(url, doc["title"], contents)
+            stdout = contents.strip()
+            if not stdout:
+                raise ValueError("No readable text returned")
+        except Exception as exc:
+            stderr = (str(exc).strip() or type(exc).__name__)[:400]
+            self.asset_store.record_failure()
+        else:
+            self.asset_store.record_inspection(url, excerpt=stdout[:excerpt_chars])
+
+        return ToolResult(
+            output=format_terminal_tool_output(
+                success=not stderr, stdout=stdout, stderr=stderr,
+                exit_code=1 if stderr else 0, execution_time=time.monotonic() - t0,
+                truncation=excerpt_chars,
+            ),
+            is_error=bool(stderr),
+        )
 
     async def _run_pipeline(self, contents: str, pipeline: str) -> tuple[bool, str, str, int, float]:
         t0 = time.monotonic()

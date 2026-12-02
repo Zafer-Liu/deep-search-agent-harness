@@ -275,11 +275,6 @@ def create_subagent_http_app(
                     delta = {"reasoning_content": f"\n[{ev['message']}]\n"}
                 elif ev_type == "result":
                     final_body = ev.get("result") or ""
-                    inspected = [s["url"] for s in ev.get("sources", []) if s.get("inspected")]
-                    if inspected:
-                        final_body += "\n\n---\n### Sources with Excerpts\n" + "\n".join(
-                            f"- {u}" for u in inspected[:15]
-                        )
                     chunk = {
                         "id": completion_id,
                         "object": "chat.completion.chunk",

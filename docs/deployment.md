@@ -71,6 +71,10 @@ The loader applies the home `.drtulu/config.yaml`, workspace `.drtulu/config.yam
 
 For local-only research, use a local model with `drtulu-http` against the local demo, a local corpus service, or the bundled corpus fallback. Live search sends terms and URLs out of the machine, and a remote model service receives prompts and tool results. Keep credentials in the environment and avoid sending private material to third-party services. Local sessions, logs, tool results, and exported reports can contain research data.
 
+### Configure Zhipu Web Reader
+
+The reference deployment already uses the official [Web Reader MCP](https://docs.bigmodel.cn/cn/coding-plan/mcp/reader-mcp-server) over Streamable HTTP. For a new workspace, set `tools.zhipu_reader_mcp_url` to `https://open.bigmodel.cn/api/mcp/web_reader/mcp` and select `tools.search_backend: zhipu-mcp`. Set `tools.zhipu_api_key: '${ZHIPU_API_KEY}'` and supply the key in the process environment. The bridge calls `webReader` with Bearer authentication; keep credentials out of the repository. `/mcp` in the terminal reports Search and Reader tool availability separately. Exhaustive mode uses Reader for automatic public-page requests and records an unreadable source rather than retrying against the website from the host.
+
 ## Check and stop services
 
 Check the model from Windows, then probe the demo from inside WSL if you started it.

@@ -92,10 +92,11 @@ class ResearchResult:
     trace_id: str = ""
     stop_reason: str = "end_turn"
     error: str | None = None
+    candidate_coverage: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         sources_with_excerpts = [s.url for s in self.sources if s.inspected]
-        return {
+        data = {
             "report": self.report,
             "canonical_answer": self.canonical_answer,
             "sources": [s.to_dict() for s in self.sources],
@@ -118,6 +119,9 @@ class ResearchResult:
             "stop_reason": self.stop_reason,
             "error": self.error,
         }
+        if self.candidate_coverage is not None:
+            data["candidate_coverage"] = self.candidate_coverage
+        return data
 
     def format_for_parent_agent(self) -> str:
         """Render a clean, token-efficient markdown envelope ideal for parent LLM consumption."""
@@ -128,11 +132,12 @@ class ResearchResult:
         parts.append(self.report.strip() or "(Subagent produced no final report text)")
 
         inspected = [s for s in self.sources if s.inspected]
-        if inspected:
-            parts.append("\n---\n### Sources with Excerpts")
-            for s in inspected[:15]:
-                title = f" — {s.title}" if s.title else ""
-                parts.append(f"- {s.url}{title}")
+        if self.candidate_coverage is not None:
+            counts = self.candidate_coverage
+            parts.append(
+                f"\nCandidate coverage: {counts['attempted']}/{counts['candidates']} attempted, "
+                f"{counts['with_excerpts']} with excerpts, {counts['failed']} unreadable."
+            )
 
         parts.append(
             f"\n_[Subagent Stats: {self.num_turns} turns · {self.tool_calls_used} tool calls · "
@@ -270,8 +275,8 @@ class SubagentRunner:
                         error_msg = event.message
                     elif isinstance(event, LoopComplete):
                         num_turns = event.total_turns
-                        if turn_buf.strip():
-                            last_turn_text = turn_buf
+                        if event.report.strip():
+                            last_turn_text = event.report
                         break
             except Exception as exc:
                 error_msg = f"{type(exc).__name__}: {exc}"
@@ -319,6 +324,7 @@ class SubagentRunner:
             trace_id=agent.trace_id or agent.agent_id,
             stop_reason="error" if (error_msg and not report) else "end_turn",
             error=error_msg,
+            candidate_coverage=agent.candidate_coverage.to_dict() if agent.candidate_coverage else None,
         )
 
     async def stream_events(self, request: ResearchRequest) -> AsyncIterator[dict[str, Any]]:
@@ -397,8 +403,8 @@ class SubagentRunner:
                         yield {"type": "error", "message": event.message}
                     elif isinstance(event, LoopComplete):
                         num_turns = event.total_turns
-                        if turn_buf.strip():
-                            last_turn_text = turn_buf
+                        if event.report.strip():
+                            last_turn_text = event.report
                         break
             except Exception as exc:
                 error_msg = f"{type(exc).__name__}: {exc}"
@@ -425,7 +431,7 @@ class SubagentRunner:
             }
             for s in asset_store.list_sources()
         ]
-        yield {
+        result = {
             "type": "result",
             "result": report,
             "canonical_answer": extract_canonical_answer(report),
@@ -446,6 +452,9 @@ class SubagentRunner:
             "stop_reason": "error" if (error_msg and not report) else "end_turn",
             "error": error_msg,
         }
+        if agent.candidate_coverage is not None:
+            result["candidate_coverage"] = agent.candidate_coverage.to_dict()
+        yield result
 
     def launch_background(self, request: ResearchRequest, name: str = "") -> str:
         return self.task_manager.launch(self, request, name=name)

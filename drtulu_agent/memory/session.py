@@ -50,6 +50,7 @@ class SessionRecord:
     type: str | None = None
     tool_uses: list[dict[str, Any]] = field(default_factory=list)
     tool_results: list[dict[str, Any]] = field(default_factory=list)
+    report_appendix: str = ""
 
     def is_compact_boundary(self) -> bool:
         return self.type == TYPE_COMPACT_BOUNDARY
@@ -66,6 +67,8 @@ class SessionRecord:
             data["tool_uses"] = self.tool_uses
         if self.tool_results:
             data["tool_results"] = self.tool_results
+        if self.report_appendix:
+            data["report_appendix"] = self.report_appendix
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
     @classmethod
@@ -89,6 +92,7 @@ class SessionRecord:
             type=data.get("type"),
             tool_uses=data.get("tool_uses") or [],
             tool_results=data.get("tool_results") or [],
+            report_appendix=data.get("report_appendix") or "",
         )
 
     @classmethod
@@ -99,12 +103,14 @@ class SessionRecord:
             timestamp=datetime.now(timezone.utc),
             tool_uses=_tool_uses_to_dicts(message),
             tool_results=_tool_results_to_dicts(message),
+            report_appendix=message.report_appendix,
         )
 
     def to_message(self) -> Message:
         return Message(
             role=self.role,
             content=self.content if isinstance(self.content, str) else "",
+            report_appendix=self.report_appendix if isinstance(self.report_appendix, str) else "",
             tool_uses=[
                 ToolUseBlock(
                     tool_use_id=tu.get("tool_use_id", ""),
@@ -134,6 +140,8 @@ def make_compact_boundary(summary: str, keep: list[Message]) -> SessionRecord:
             d["tool_uses"] = tus
         if trs:
             d["tool_results"] = trs
+        if msg.report_appendix:
+            d["report_appendix"] = msg.report_appendix
         keep_dicts.append(d)
     return SessionRecord(
         role="system",
@@ -160,6 +168,7 @@ def parse_compact_boundary(record: SessionRecord) -> tuple[str, list[Message]]:
                 timestamp=record.timestamp,
                 tool_uses=item.get("tool_uses") or [],
                 tool_results=item.get("tool_results") or [],
+                report_appendix=item.get("report_appendix") or "",
             ).to_message()
         )
     return summary, keep_messages
@@ -250,7 +259,7 @@ class Session:
                     and isinstance(record.content, str)
                     and record.content.strip()
                 ):
-                    report = record.content
+                    report = record.to_message().display_content
         return report
 
     def append(self, message: Message) -> None:

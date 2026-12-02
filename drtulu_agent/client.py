@@ -297,13 +297,8 @@ async def check_endpoints_health(
                 timeout=max(8.0, timeout),
             )
             st = await bridge.check_health()
-            tools_ok = st.search_ok
-            reader_tag = " + webReader" if st.reader_ok else ""
-            tools_detail = (
-                f"Zhipu MCP online (web_search_prime{reader_tag})"
-                if st.search_ok
-                else f"Zhipu MCP error: {st.search_detail}"
-            )
+            tools_ok = st.search_ok and st.reader_ok
+            tools_detail = f"Zhipu Search: {st.search_detail}; Web Reader: {st.reader_detail}"
             return EndpointHealth(
                 model_ok=model_ok,
                 model_url=provider.base_url,

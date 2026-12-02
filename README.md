@@ -41,7 +41,7 @@ Start the terminal panel from the project root, or double-click [`start.cmd`](st
 Wait for the model to be ready, then enter a research question. If vLLM auto-start is enabled, the panel starts the configured local model when needed. Use `/vllm logs` to follow a cold start. Web search requires a configured provider or a local corpus; a running model alone does not provide web access.
 
 - `/sources` lists discovered sources and shows which ones returned excerpts.
-- `/report` exports the latest completed answer in the current session as a UTF-8 Markdown file in `reports/`. It does not export tool logs or reasoning blocks.
+- `/report` exports the latest completed answer in the current session as UTF-8 Markdown in `reports/`. New reports include original links from pages that returned excerpts in that run. Search-only leads, tool logs, and reasoning blocks are not part of the appendix.
 - `/session resume <id>` reopens a saved conversation before export. `/help` lists the remaining commands and shortcuts.
 
 Double-click [`stop.cmd`](stop.cmd) or run the following to exit the panel and stop the project's inference and demo containers without removing weights, session files, or Docker itself:
@@ -67,6 +67,12 @@ sh ./start-macos.sh
 ```
 
 The launcher connects to your model service without starting WSL, Docker, or an inference server. The guide covers the existing DR-Tulu2 endpoint and an optional local Ollama configuration.
+
+### Read every search candidate
+
+Enter `/mode exhaustive` in the terminal panel, then ask a new research question. The harness attempts each unique search candidate automatically and supplies a bounded excerpt for each successful read. Searches and reads share the same tool budget, so each search admits only as many results as the remaining budget can cover. The Inspector reports candidates attempted, excerpts returned, and unreadable pages separately. This mode can take longer; it does not guarantee access to every page or provide full-page text in the model context.
+
+For the CLI use `--mode exhaustive`; for `deep_research`, `research_task_start`, or `POST /v1/research`, pass `mode: "exhaustive"`. Structured results include `candidate_coverage`. With the Zhipu search backend configured, automatic reads use [Web Reader MCP](https://docs.bigmodel.cn/cn/coding-plan/mcp/reader-mcp-server) and do not retry through direct HTTP from the host.
 
 ### Call from another project
 

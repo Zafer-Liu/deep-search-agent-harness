@@ -215,7 +215,7 @@ class SearchTool(Tool):
             raise last_exc
         return []
 
-    async def execute(self, params: BaseModel) -> ToolResult:
+    async def execute(self, params: BaseModel, *, result_limit: int | None = None) -> ToolResult:
         p: SearchParams = params  # type: ignore[assignment]
         self.asset_store.record_search_attempt()
         query = p.query.strip()
@@ -236,6 +236,9 @@ class SearchTool(Tool):
                     output=f"search execution request failed: {type(exc).__name__}: {exc}",
                     is_error=True,
                 )
+
+        if result_limit is not None:
+            results = results[:result_limit]
 
         use_doc_id = self.mode == ResearchMode.DOC_ID
         top_urls: list[str] = []
@@ -260,4 +263,4 @@ class SearchTool(Tool):
 
         if not rendered:
             return ToolResult(output=json.dumps({"results": [], "query": query}, ensure_ascii=False))
-        return ToolResult(output="\n\n".join(rendered))
+        return ToolResult(output="\n\n".join(rendered), candidate_urls=top_urls)

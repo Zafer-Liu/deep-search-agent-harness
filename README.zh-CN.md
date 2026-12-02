@@ -41,7 +41,7 @@ Deep Search Agent Harness 是面向深度研究的运行时。模型决定下一
 等待模型就绪后输入研究问题。启用自动启动时，面板会按配置启动本地模型；冷启动可用 `/vllm logs` 查看进度。模型在线不等于能联网搜索，仍需配置搜索服务或本地语料。
 
 - `/sources` 列出发现的来源，并标出哪些来源返回了摘录。
-- `/report` 把当前会话最近一份完整回答导出为 `reports/` 中的 UTF-8 Markdown 文件，不附带工具日志或思考块。
+- `/report` 把当前会话最近一份完整回答导出为 `reports/` 中的 UTF-8 Markdown。新版报告附上本轮返回正文摘录的原始链接；附录不纳入仅搜索到的线索、工具日志或思考块。
 - `/session resume <id>` 可先恢复已保存的会话再导出。更多命令和快捷键见 `/help`。
 
 双击 [`stop.cmd`](stop.cmd)，或运行以下命令退出面板、停止项目的推理和演示容器。它不删除权重或会话，也不会关闭 Docker 本身：
@@ -67,6 +67,12 @@ sh ./start-macos.sh
 ```
 
 启动脚本只连接你配置的模型服务，不启动 WSL、Docker 或推理服务。指南包含复用 DR-Tulu2 服务和 Mac 本地 Ollama 两种方案。
+
+### 逐个读取候选来源
+
+在终端面板输入 `/mode exhaustive`，再发起一轮新调研。Harness 会自动尝试本轮搜索登记的每个不同 URL，为读到的页面提供有长度限制的摘录。搜索和自动读取共用工具预算；每次搜索只登记剩余预算能覆盖的条数。侧栏分开展示尝试数、返回摘录数和打不开的页面数。这个模式可能更慢，也不能保证每页都能打开或把全文放进模型上下文。
+
+CLI 用 `--mode exhaustive`；MCP 的 `deep_research`、`research_task_start` 和 `POST /v1/research` 可传 `mode: "exhaustive"`，结构化结果包含 `candidate_coverage`。启用智谱搜索后，自动读取通过 [Web Reader MCP](https://docs.bigmodel.cn/cn/coding-plan/mcp/reader-mcp-server) 执行，不再从本机直连目标站点重试。
 
 ### 从其他项目调用
 

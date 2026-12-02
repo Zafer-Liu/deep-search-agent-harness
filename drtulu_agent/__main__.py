@@ -39,7 +39,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--mode",
         choices=[m.value for m in ResearchMode],
         default=None,
-        help="Research mode: standard (URLs), doc_id (strict docN IDs), or fast",
+        help="Research mode: standard, doc_id, fast, or exhaustive (attempt every search candidate)",
     )
     parser.add_argument(
         "-p",

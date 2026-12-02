@@ -24,6 +24,7 @@ class ResearchMode(str, Enum):
     STANDARD = "standard"  # Full 150-call budget, raw URL browsing
     DOC_ID = "doc_id"      # Strict rollout-local doc1..docN reference mode
     FAST = "fast"          # Fast subagent mode (compact 25-call budget)
+    EXHAUSTIVE = "exhaustive"  # Attempt every unique search candidate in this request.
 
 
 @dataclass

@@ -32,7 +32,7 @@ async def handle_help(ctx: CommandContext) -> None:
         "Keyboard Shortcuts:",
         "  Enter          Submit query / command",
         "  Shift+Enter    Insert newline (or Ctrl+J)",
-        "  Shift+Tab      Cycle research mode (standard / doc_id / fast)",
+        "  Shift+Tab      Cycle research mode (standard / doc_id / fast / exhaustive)",
         "  Ctrl+O         Expand / collapse all tool call & subagent blocks",
         "  Ctrl+T         Expand / collapse thinking chain-of-thought blocks",
         "  Ctrl+B         Show / hide right-hand Research Inspector sidebar",
@@ -320,10 +320,14 @@ async def handle_mode(ctx: CommandContext) -> None:
             f"Current mode: `{cur}`. Available modes: {', '.join(modes)} (use `/mode <name>` or `Shift+Tab`)."
         )
         return
+    if ctx.extra.get("research_active"):
+        ctx.ui.add_system_message("Finish or cancel the active research before changing mode.")
+        return
     try:
         new_mode = ResearchMode(arg)
     except ValueError:
-        ctx.ui.add_system_message(f"Unknown mode '{arg}'. Choose from: standard, doc_id, fast.")
+        choices = ", ".join(mode.value for mode in ResearchMode)
+        ctx.ui.add_system_message(f"Unknown mode '{arg}'. Choose from: {choices}.")
         return
     ctx.agent.set_mode(new_mode)
     ctx.ui.refresh_ui_panels()
@@ -480,7 +484,7 @@ ALL_COMMANDS = [
     Command("tasks", "View or cancel background subagent tasks (/tasks [cancel <id>])", handle_tasks, aliases=["t"]),
     Command("trace", "Display parent-child subagent execution & token trace tree", handle_trace),
     Command("session", "Manage sessions (/session [list|new|resume <id>|delete <id>])", handle_session, aliases=["sess"]),
-    Command("mode", "Switch research mode: standard | doc_id | fast", handle_mode, aliases=["m"]),
+    Command("mode", "Select standard, doc_id, fast, or exhaustive", handle_mode, aliases=["m"]),
     Command("panel", "Toggle right-hand Research Inspector sidebar (Ctrl+B)", handle_panel, aliases=["p"]),
     Command("mcp", "Inspect or test Zhipu Search & Reader MCP (/mcp [test <q>])", handle_mcp),
     Command("vllm", "Manage local WSL vLLM server (/vllm [status|start|stop|logs])", handle_vllm),

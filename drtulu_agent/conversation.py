@@ -43,6 +43,11 @@ class Message:
     tool_results: list[ToolResultBlock] = field(default_factory=list)
     thinking_blocks: list[ThinkingBlock] = field(default_factory=list)
     persisted: bool = field(default=False, compare=False, repr=False)
+    report_appendix: str = ""  # Display/export only; never serialized into a model prompt.
+
+    @property
+    def display_content(self) -> str:
+        return self.content.rstrip() + self.report_appendix if self.report_appendix else self.content
 
 
 def message_chars(m: Message) -> int:
@@ -157,6 +162,8 @@ class ConversationManager:
         content: str,
         tool_uses: list[ToolUseBlock] | None = None,
         thinking_blocks: list[ThinkingBlock] | None = None,
+        *,
+        report_appendix: str = "",
     ) -> None:
         self.history.append(
             Message(
@@ -164,6 +171,7 @@ class ConversationManager:
                 content=content,
                 tool_uses=tool_uses or [],
                 thinking_blocks=thinking_blocks or [],
+                report_appendix=report_appendix,
             )
         )
 

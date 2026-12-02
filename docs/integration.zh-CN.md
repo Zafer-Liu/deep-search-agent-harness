@@ -34,7 +34,7 @@ $OutputEncoding = $utf8
 | `json` | 一个 JSON 对象，包含 `report`、`canonical_answer`、`sources`、用量、压缩计数、`stop_reason` 和 `error`。 |
 | `stream-json` | NDJSON，每行一个事件，包括 `thinking`、`assistant`、`tool_use`、`tool_result`、`compact`、`error` 和最终的 `result` 事件。最终报告在该事件的 `result` 字段。 |
 
-请分别接收标准输出和标准错误。调研出错且没有生成报告时，`text` 和 `json` 返回退出码 `1`。发出 `error` 事件时，`stream-json` 返回 `1`。部分报告也可能附带 `error`。结构化结果中的 `sources_with_excerpts` 及其旧别名 `verified_sources` 列出有返回正文的 URL。请结合原文核对结论。
+请分别接收标准输出和标准错误。调研出错且没有生成报告时，`text` 和 `json` 返回退出码 `1`。发出 `error` 事件时，`stream-json` 返回 `1`。部分报告也可能附带 `error`。完整报告的 `Original source links` 附录用本轮返回非空摘录的记录生成，并将文档编号对应到实际 URL。附录出现在最终 NDJSON/SSE 结果中，不随模型的中间文本事件发送。结构化字段 `sources_with_excerpts` 及其旧别名 `verified_sources` 也列出有返回正文的 URL；这些列表不代表摘录已核实某条结论。
 
 开启自动启动时，CLI、MCP 和 HTTP 的首个调研请求可以冷启动参考 WSL 模型。使用独立管理的模型时，传入 `--no-autostart`，或在工作区配置中设置 `vllm_autostart.enabled: false`。CLI 诊断日志写入 `<work-dir>/.drtulu/debug.log`。
 

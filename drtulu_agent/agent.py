@@ -33,6 +33,7 @@ from drtulu_agent.conversation import (
     ToolUseBlock,
 )
 from drtulu_agent.prompts import FINAL_TOOL_CALL_WARNING, build_research_system_prompt
+from drtulu_agent.reporting import build_source_appendix
 from drtulu_agent.tools.base import (
     StreamEnd,
     StreamEvent,
@@ -46,6 +47,8 @@ from drtulu_agent.tools.base import (
     ToolResult,
 )
 from drtulu_agent.tools.document_refs import WebAssetStore
+from drtulu_agent.tools.search import SearchTool
+from drtulu_agent.tools.webterminal import WebTerminalTool
 
 log = logging.getLogger(__name__)
 
@@ -117,6 +120,22 @@ class TurnComplete:
 class LoopComplete:
     total_turns: int
     tool_calls_used: int
+    report: str = ""
+
+
+@dataclass
+class CandidateCoverage:
+    candidates: int = 0
+    attempted: int = 0
+    with_excerpts: int = 0
+
+    def to_dict(self) -> dict[str, int]:
+        return {
+            "candidates": self.candidates,
+            "attempted": self.attempted,
+            "with_excerpts": self.with_excerpts,
+            "failed": self.attempted - self.with_excerpts,
+        }
 
 
 @dataclass
@@ -323,6 +342,7 @@ class ResearchAgent:
         self.total_output_tokens: int = 0
         self.tool_calls_executed: int = 0
         self._turn_warning_sent: bool = False
+        self.candidate_coverage: CandidateCoverage | None = None
 
     @property
     def effective_max_tool_calls(self) -> int:
@@ -347,6 +367,8 @@ class ResearchAgent:
         return ""
 
     def set_mode(self, mode: ResearchMode) -> None:
+        if mode != self.mode:
+            self.candidate_coverage = None
         self.mode = mode
         for tool in self.registry.list_tools():
             set_m = getattr(tool, "set_mode", None)
@@ -356,6 +378,7 @@ class ResearchAgent:
     def reset_rollout_counters(self) -> None:
         self.tool_calls_executed = 0
         self._turn_warning_sent = False
+        self.candidate_coverage = None
         self.asset_store.reset_call_counters()
 
     def build_system_prompt(self) -> str:
@@ -367,7 +390,9 @@ class ResearchAgent:
             extra_instructions=self.extra_instructions,
         )
 
-    async def _execute_one_tool(self, tc: ToolCallComplete) -> _ToolExecResult:
+    async def _execute_one_tool(
+        self, tc: ToolCallComplete, *, search_result_limit: int | None = None
+    ) -> _ToolExecResult:
         t0 = time.monotonic()
         tool = self.registry.get(tc.tool_name)
         if tool is None:
@@ -388,7 +413,10 @@ class ResearchAgent:
             )
         try:
             params = tool.params_model.model_validate(tc.arguments)
-            result = await tool.execute(params)
+            if isinstance(tool, SearchTool) and search_result_limit is not None:
+                result = await tool.execute(params, result_limit=search_result_limit)
+            else:
+                result = await tool.execute(params)
         except ValidationError as exc:
             result = ToolResult(output=f"Parameter validation error: {exc}", is_error=True)
         except Exception as exc:
@@ -416,11 +444,72 @@ class ResearchAgent:
             elapsed=time.monotonic() - t0,
         )
 
+    async def _attempt_candidates(
+        self, conversation: ConversationManager, reader: WebTerminalTool,
+        urls: list[str], coverage: CandidateCoverage,
+    ) -> AsyncIterator[AgentEvent]:
+        if not urls:
+            return
+
+        coverage.candidates += len(urls)
+        excerpt_chars = min(
+            1600,
+            self.tools_config.terminal_truncation if self.tools_config.terminal_truncation > 0 else 1600,
+            max(128, self.context_window // (4 * len(urls))),
+        )
+        # Small bounded batches keep the reader and each tool-call history block manageable.
+        for offset in range(0, len(urls), 4):
+            batch = urls[offset : offset + 4]
+            uses = [
+                ToolUseBlock(f"candidate_{uuid.uuid4().hex[:16]}", "webterminal", {"command": f"browse {url}"})
+                for url in batch
+            ]
+            conversation.add_assistant_message("", tool_uses=uses)
+            for use in uses:
+                yield ToolUseEvent(use.tool_name, use.tool_use_id, use.arguments)
+
+            results = await asyncio.gather(
+                *(reader.read_candidate(url, excerpt_chars=excerpt_chars) for url in batch)
+            )
+            conversation.add_tool_results_message([
+                ToolResultBlock(use.tool_use_id, result.output, result.is_error)
+                for use, result in zip(uses, results)
+            ])
+            for use, result in zip(uses, results):
+                self.tool_calls_executed += 1
+                coverage.attempted += 1
+                if not result.is_error:
+                    coverage.with_excerpts += 1
+                elapsed = float(json.loads(result.output)["execution_time"])
+                yield ToolResultEvent(use.tool_use_id, use.tool_name, result.output, result.is_error, elapsed)
+
+        conversation.add_system_reminder(
+            f"Exhaustive source coverage for this request: {coverage.attempted}/{coverage.candidates} "
+            f"unique candidates attempted; {coverage.with_excerpts} returned text; "
+            f"{coverage.attempted - coverage.with_excerpts} unreadable. "
+            "Only excerpts, not entire pages, were supplied. Report any evidence gaps."
+        )
+
     async def run(self, conversation: ConversationManager) -> AsyncIterator[AgentEvent]:
         """Event-driven research loop with automatic Layer-1/Layer-2 context compression and tool-budget guardrails."""
         iteration = 0
         max_turns = self.effective_max_turns
         max_calls = self.effective_max_tool_calls
+        # The TUI source ledger may already contain pages from earlier user requests.
+        prior_inspections = {source.url: source.inspect_count for source in self.asset_store.list_sources()}
+        exhaustive = self.mode == ResearchMode.EXHAUSTIVE
+        self.candidate_coverage = CandidateCoverage() if exhaustive else None
+        seen_candidates: set[str] = set()
+        close_search = False
+        reader = self.registry.get("webterminal") if exhaustive else None
+        if exhaustive and (
+            not isinstance(reader, WebTerminalTool)
+            or not self.registry.is_enabled("webterminal")
+            or not isinstance(self.registry.get("search"), SearchTool)
+            or not self.registry.is_enabled("search")
+        ):
+            yield ErrorEvent("Exhaustive mode requires the built-in search and webterminal tools.")
+            return
 
         while True:
             iteration += 1
@@ -433,8 +522,15 @@ class ResearchAgent:
                     conversation.add_system_reminder(note)
 
             system = self.build_system_prompt()
-            budget_exhausted = self.tool_calls_executed >= max_calls
-            tools = [] if budget_exhausted else self.registry.get_all_schemas(self.protocol)
+            remaining = max_calls - self.tool_calls_executed
+            tools = [] if remaining <= 0 else self.registry.get_all_schemas(self.protocol)
+            search_result_limit: int | None = None
+            if exhaustive:
+                # Reserve one call for search and one for each result, before any result is exposed.
+                search_result_limit = max(0, min(self.tools_config.num_results, remaining - 1))
+                tools = [t for t in tools if t["name"] == "search"] if search_result_limit and not close_search else []
+                if not tools:
+                    system += "\nNo further searches are available. Synthesize the gathered evidence now."
 
             # Layer 2: Auto-compact check before sending request
             compact_res = await auto_compact(
@@ -468,19 +564,25 @@ class ResearchAgent:
             collector = StreamCollector()
             executor = StreamingExecutor()
             allowed_calls: list[ToolCallComplete] = []
-            overflow_calls: list[ToolCallComplete] = []
+            rejected_calls: list[tuple[ToolCallComplete, str]] = []
 
             llm_stream = self.client.stream(conversation, system=system, tools=tools or None)
             pending_count = self.tool_calls_executed
             async for event in collector.consume(llm_stream):
                 if isinstance(event, ToolUseEvent):
                     tc = collector.response.tool_calls[-1]
-                    if pending_count < max_calls:
+                    if exhaustive and (not tools or tc.tool_name != "search" or allowed_calls):
+                        rejected_calls.append((
+                            tc,
+                            "Tool not executed: exhaustive mode allows one search per turn; "
+                            "the harness reads its candidates automatically.",
+                        ))
+                    elif pending_count < max_calls:
                         pending_count += 1
                         allowed_calls.append(tc)
                         executor.submit(tc)
                     else:
-                        overflow_calls.append(tc)
+                        rejected_calls.append((tc, f"Tool not executed: tool-call budget ({max_calls}) exhausted. {FINAL_TOOL_CALL_WARNING}"))
                 yield event
 
             response = collector.response
@@ -497,9 +599,18 @@ class ResearchAgent:
             self.total_output_tokens += response.output_tokens
 
             if not response.tool_calls:
+                appendix = ""
+                if response.text.strip():
+                    appendix = build_source_appendix(
+                        source for source in self.asset_store.list_sources()
+                        if source.inspect_count > prior_inspections.get(source.url, 0)
+                    )
                 conversation.add_assistant_message(
-                    response.text, thinking_blocks=response.thinking_blocks
+                    response.text,
+                    thinking_blocks=response.thinking_blocks,
+                    report_appendix=appendix,
                 )
+                report = conversation.history[-1].display_content
                 conversation.record_usage_anchor(
                     response.input_tokens,
                     response.output_tokens,
@@ -514,6 +625,7 @@ class ResearchAgent:
                 yield LoopComplete(
                     total_turns=iteration,
                     tool_calls_used=self.tool_calls_executed,
+                    report=report,
                 )
                 break
 
@@ -538,7 +650,10 @@ class ResearchAgent:
             exempt_ids: set[str] = set()
             tool_results: list[ToolResultBlock] = []
 
-            exec_results = await executor.execute_all(self.registry, self._execute_one_tool)
+            exec_results = await executor.execute_all(
+                self.registry,
+                lambda tc: self._execute_one_tool(tc, search_result_limit=search_result_limit),
+            )
             for er in exec_results:
                 self.tool_calls_executed += 1
                 stored_content, was_spilled = maybe_persist_single_result(
@@ -583,8 +698,7 @@ class ResearchAgent:
                     spilled=was_spilled,
                 )
 
-            for tc in overflow_calls:
-                msg = f"Tool not executed: tool-call budget ({max_calls}) exhausted. {FINAL_TOOL_CALL_WARNING}"
+            for tc, msg in rejected_calls:
                 tool_results.append(
                     ToolResultBlock(tool_use_id=tc.tool_id, content=msg, is_error=True)
                 )
@@ -603,6 +717,21 @@ class ResearchAgent:
                 self.recovery_state.record_spill(batch_spilled)
 
             conversation.add_tool_results_message(tool_results)
+            if exhaustive and self.candidate_coverage is not None and isinstance(reader, WebTerminalTool):
+                if not exec_results:
+                    if close_search or not tools:
+                        yield ErrorEvent("The model attempted a tool call after exhaustive search was closed.")
+                        break
+                    close_search = True
+                urls: list[str] = []
+                for er in exec_results:
+                    for url in er.result.candidate_urls:
+                        if url not in seen_candidates:
+                            seen_candidates.add(url)
+                            urls.append(url)
+                async for read_event in self._attempt_candidates(conversation, reader, urls, self.candidate_coverage):
+                    yield read_event
+
             yield UsageEvent(
                 input_tokens=self.total_input_tokens,
                 output_tokens=self.total_output_tokens,
@@ -671,8 +800,8 @@ class ResearchAgent:
                     last_turn_text = current_turn_buf
                 current_turn_buf = ""
             elif isinstance(event, LoopComplete):
-                if current_turn_buf.strip():
-                    last_turn_text = current_turn_buf
+                if event.report.strip():
+                    last_turn_text = event.report
                 break
 
         return last_turn_text.strip()

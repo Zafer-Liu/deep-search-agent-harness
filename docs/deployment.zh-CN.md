@@ -71,6 +71,10 @@ vllm_autostart:
 
 仅在本机调研时，请使用本地模型，并将 `drtulu-http` 接到本地演示、自建本地语料服务或随附的语料回退。联网检索会将检索词和 URL 发出本机，远程模型服务会收到提示词和工具结果。请将凭据留在环境变量中，避免将私密资料发送给第三方。会话、日志、工具结果和导出报告也可能在本地保留调研数据。
 
+### 配置智谱 Web Reader
+
+参考部署已使用智谱官方 [Web Reader MCP](https://docs.bigmodel.cn/cn/coding-plan/mcp/reader-mcp-server) 的 Streamable HTTP 端点。新工作区在 `tools` 下设 `search_backend: zhipu-mcp`，把 `zhipu_reader_mcp_url` 指向 `https://open.bigmodel.cn/api/mcp/web_reader/mcp`，并通过 `zhipu_api_key: '${ZHIPU_API_KEY}'` 从进程环境读取密钥。桥接会用 Bearer 鉴权调用 `webReader`，不要在仓库提交密钥。面板里输入 `/mcp` 可分别查看 Search 和 Reader 是否就绪。全量模式自动读取公开页面时走 Reader；失败会标为不可读，不会从本机直连目标站点重试。
+
 ## 检查和停止服务
 
 先从 Windows 检查模型。如果已启动演示服务，再从 WSL 内检查演示端口。

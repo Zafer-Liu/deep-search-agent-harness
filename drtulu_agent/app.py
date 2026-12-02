@@ -79,11 +79,12 @@ RESEARCH_VERBS = [
     "Distilling",
 ]
 
-_MODE_CYCLE = [ResearchMode.STANDARD, ResearchMode.DOC_ID, ResearchMode.FAST]
+_MODE_CYCLE = list(ResearchMode)
 _MODE_BADGE_STYLES = {
     ResearchMode.STANDARD: ("#7dcfff", "standard"),
     ResearchMode.DOC_ID: ("#9ece6a", "doc_id"),
     ResearchMode.FAST: ("#e0af68", "fast"),
+    ResearchMode.EXHAUSTIVE: ("#bb9af7", "exhaustive"),
 }
 
 _DRTULU_THEME = Theme(
@@ -929,10 +930,18 @@ class DRTuluApp(App):
             f"  Searches : {self.asset_store.search_calls}",
             f"  Browses  : {self.asset_store.webterminal_calls}",
             f"  Failures : {self.asset_store.tool_failures} search/browse",
+        ]
+        coverage = self.agent.candidate_coverage
+        if coverage is not None and self.agent.mode == ResearchMode.EXHAUSTIVE:
+            lines.extend([
+                f"  Read all : {coverage.attempted}/{coverage.candidates} attempted",
+                f"  Excerpts : {coverage.with_excerpts} · {coverage.attempted - coverage.with_excerpts} unreadable",
+            ])
+        lines.extend([
             "",
             f"[bold #9ece6a]◈ SOURCES ({inspected_cnt}/{len(sources)} with excerpts)[/]",
             f"  Cached pages: {self.asset_store.cached_page_count}",
-        ]
+        ])
         if not sources:
             lines.append("  [dim](none yet)[/]")
         else:
@@ -974,7 +983,7 @@ class DRTuluApp(App):
         self.exit()
 
     def action_cycle_mode(self) -> None:
-        if self.agent is None:
+        if self.agent is None or self._streaming:
             return
         idx = _MODE_CYCLE.index(self.agent.mode)
         next_mode = _MODE_CYCLE[(idx + 1) % len(_MODE_CYCLE)]
@@ -1034,7 +1043,7 @@ class DRTuluApp(App):
             elif m.role == "assistant" and m.content:
                 row = Vertical(classes="ai-row")
                 await chat.mount(row)
-                await row.mount(Markdown(m.content, classes="message ai-message"))
+                await row.mount(Markdown(m.display_content, classes="message ai-message"))
 
     def _flush_session(self) -> None:
         if not self.session:
@@ -1076,6 +1085,7 @@ class DRTuluApp(App):
                 "trigger_vllm_autostart": lambda: self.run_worker(self._autostart_vllm_flow(), exclusive=False),
                 "refresh_health": lambda: self.run_worker(self._probe_health(allow_autostart=False), exclusive=False),
                 "report_dir": Path(self.work_dir) / "reports",
+                "research_active": self._streaming,
                 "set_session": self._set_session,
                 "set_conversation": self._set_conversation,
                 "render_restored": self._render_restored_messages,
@@ -1333,14 +1343,12 @@ class DRTuluApp(App):
 
                 elif isinstance(event, LoopComplete):
                     thinking_widget.finish()
-                    if accumulated_text and streaming_label is not None:
-                        await streaming_label.remove()
-                        await ai_row.mount(Markdown(accumulated_text, classes="message ai-message"))
-                        streaming_label = None
-                        accumulated_text = ""
-                    elif streaming_label is not None:
+                    if streaming_label is not None:
                         await streaming_label.remove()
                         streaming_label = None
+                    if event.report.strip():
+                        await ai_row.mount(Markdown(event.report, classes="message ai-message"))
+                    accumulated_text = ""
 
                     total_s = _time.monotonic() - self._thinking_start
                     src_total = len(self.asset_store.list_sources())

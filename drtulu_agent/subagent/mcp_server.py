@@ -44,7 +44,7 @@ def create_mcp_server(
         Args:
             query: The research question or investigation brief.
             max_tool_calls: Maximum search + webterminal calls allowed (1-150, default 40).
-            mode: Research mode: 'standard' (URLs), 'doc_id' (strict docN IDs), or 'fast' (quick scan).
+            mode: 'standard', 'doc_id', 'fast', or 'exhaustive' (attempt every candidate within budget).
             focus_hint: Optional focus topic to prioritize during research and context compression.
             output_json: If True, returns full structured JSON metadata + report; otherwise formatted Markdown.
         """
